@@ -1277,7 +1277,7 @@ class Project extends Vocabulary
 
         if (empty($countries)) return ['scope' => 'local', 'region' => '-'];
 
-        $countries = array_unique($countries);
+        $countries = array_unique(array_map('strtoupper', array_filter($countries)));
         if (count($countries) == 1) return ['scope' => 'national', 'region' => $this->getCountry($countries[0], 'name')];
 
         $continents = [];

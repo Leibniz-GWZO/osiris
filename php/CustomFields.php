@@ -43,6 +43,7 @@ class CustomFields
         if (!array_key_exists($field['id'], $this->form)) return $default;
 
         $val = ($this->form[$field['id']] ?? '');
+        if ($val instanceof \MongoDB\Model\BSONArray) $val = DB::doc2Arr($val);
 
         if ($format == 'date') {
             return Document::format_date($val);
