@@ -59,7 +59,7 @@ class Uploads
                 $DB = new DB;
                 $activity = $DB->db->activities->findOne(['_id' => DB::to_ObjectID($id)]);
                 if (empty($activity)) return false;
-                return $DB->isUserActivity(DB::doc2Arr($activity), $_SESSION['username']) || $Settings->hasPermission('activities.edit');
+                return $DB->canEditActivity($activity, false, $Settings);
             case 'nagoya-permit':
                 if ($Settings->hasPermission('nagoya.view')) return true;
                 $proposal = self::getProposal($id);

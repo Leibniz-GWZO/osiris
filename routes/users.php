@@ -601,16 +601,29 @@ Route::post('/crud/users/update/(.*)', function ($user) {
         $person['cv'] = $cv;
     }
 
-    if (isset($values['is_active'])) {
+    // fields that must never be changed via this route
+    foreach (['_id', 'username', 'uniqueid', 'created', 'created_by', 'inactivated', 'inactivated_by'] as $key) {
+        unset($person[$key]);
+    }
+
+    unset($person['is_active']);
+    if (isset($values['is_active']) && $Settings->hasPermission('user.edit') && $user != $_SESSION['username']) {
         $person['is_active'] = boolval($values['is_active']);
     }
 
-    if (isset($values['roles'])) {
+    unset($person['roles']);
+    $can_give_admin = $Settings->hasPermission('admin.give-right');
+    if (isset($values['roles']) && $Settings->hasPermission('user.roles') && ($user != $_SESSION['username'] || $can_give_admin)) {
         // remove empty roles
-        $person['roles'] = array_filter($values['roles'], function ($role) {
+        $roles = array_values(array_filter(array_map('strval', (array) $values['roles']), function ($role) {
             return !empty($role);
-        });
-        $person['roles'] = array_values($person['roles']);
+        }));
+        if (!$can_give_admin) {
+            // only admins may grant or revoke the admin role
+            $roles = array_values(array_diff($roles, ['admin']));
+            if (in_array('admin', DB::doc2Arr($old['roles'] ?? []))) $roles[] = 'admin';
+        }
+        $person['roles'] = $roles;
     }
 
     // if new password is set, update password

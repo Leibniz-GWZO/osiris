@@ -344,8 +344,8 @@ Route::get('/activities/view/([a-zA-Z0-9]*)', function ($id) {
         $guests = $doc['guests'] ?? [];
     }
 
-    $edit_perm = ($user_activity || $Settings->hasPermission('activities.edit'));
-    $canEdit = ($edit_perm) && (!$locked || $Settings->hasPermission('activities.edit-locked'));
+    $edit_perm = $DB->canEditActivity($doc, false);
+    $canEdit = $DB->canEditActivity($doc);
     $canDelete = false;
     if ($locked) {
         $canDelete = $Settings->hasPermission('activities.delete-locked');
@@ -414,7 +414,7 @@ Route::get('/activities/edit-connections/([a-zA-Z0-9]*)', function ($id) {
     }
 
     $user_activity = $DB->isUserActivity($doc, $user);
-    $edit_perm = ($user_activity || $Settings->hasPermission('activities.edit'));
+    $edit_perm = $DB->canEditActivity($doc, false);
     if (!$edit_perm) {
         abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
     }
@@ -482,7 +482,7 @@ Route::get('/activities/edit/([a-zA-Z0-9]*)', function ($id) {
 
 
     $user_activity = $DB->isUserActivity($form, $user);
-    $edit_perm = ($user_activity || $Settings->hasPermission('activities.edit'));
+    $edit_perm = $DB->canEditActivity($form, false);
     if (!$edit_perm) {
         abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
     }
@@ -621,7 +621,7 @@ Route::get('/activities/edit/([a-zA-Z0-9]*)/(authors|editors|supervisors)', func
     }
 
     $user_activity = $DB->isUserActivity($form, $user);
-    $edit_perm = ($user_activity || $Settings->hasPermission('activities.edit'));
+    $edit_perm = $DB->canEditActivity($form, false);
     if (!$edit_perm) {
         abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
     }
@@ -866,6 +866,11 @@ Route::post('/crud/activities/update-tags/([A-Za-z0-9]*)', function ($id) {
     include_once BASEPATH . "/php/init.php";
     include_once BASEPATH . "/php/Render.php";
     $collection = $osiris->activities;
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, false) || !$Settings->hasPermission('activities.tags')) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
     $id = $DB->to_ObjectID($id);
 
     if (!isset($_POST['values'])) {
@@ -896,6 +901,17 @@ Route::post('/crud/activities/update/([A-Za-z0-9]*)', function ($id) {
     include_once BASEPATH . "/php/Render.php";
     if (!isset($_POST['values'])) abortwith(500, lang('No values provided.', 'Keine Werte angegeben.'));
     $collection = $osiris->activities;
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, false)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
+    if (($guard_doc['locked'] ?? false) && !$Settings->hasPermission('activities.edit-locked')) {
+        // locked activities: only end date / issue forms are allowed
+        if (!is_array($_POST['values']) || array_diff(array_keys($_POST['values']), ['end', 'end-delay', 'epub-delay', 'status'])) {
+            abortwith(403, lang('This activity is locked.', 'Diese Aktivität ist gesperrt.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+        }
+    }
     $values = validateValues($_POST['values'], $DB);
 
     if (isset($_POST['minor']) && $_POST['minor'] == 1) {
@@ -1014,6 +1030,11 @@ Route::post('/crud/activities/delete/([A-Za-z0-9]*)', function ($id) {
 
 Route::post('/crud/activities/connections/(.*)', function ($id) {
     include_once BASEPATH . "/php/init.php";
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, false)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
     $mongoid = $DB->to_ObjectID($id);
     $update = [];
     if (isset($_POST['projects'])) {
@@ -1054,6 +1075,12 @@ Route::post('/crud/activities/connections/(.*)', function ($id) {
 Route::post('/crud/activities/upload-files/(.*)', function ($id) {
     include_once BASEPATH . "/php/init.php";
 
+    if (!DB::is_ObjectID($id)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, true)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
     $mongoid = DB::to_ObjectID($id);
 
     $target_dir = BASEPATH . "/uploads/";
@@ -1114,8 +1141,8 @@ Route::post('/crud/activities/upload-files/(.*)', function ($id) {
         header("Location: " . ROOTPATH . "/activities/view/" . $id);
         die();
     } else if (isset($_POST['delete'])) {
-        $filename = $_POST['delete'];
-        if (file_exists($target_dir . $filename)) {
+        $filename = basename((string) $_POST['delete']);
+        if ($filename !== '' && $filename !== '.' && $filename !== '..' && is_file($target_dir . $filename)) {
             // Use unlink() function to delete a file
             if (!unlink($target_dir . $filename)) {
                 $_SESSION['msg'] = ("$filename cannot be deleted due to an error.");
@@ -1141,6 +1168,11 @@ Route::post('/crud/activities/upload-files/(.*)', function ($id) {
 
 Route::post('/crud/activities/update-tags/(.*)', function ($id) {
     include_once BASEPATH . "/php/init.php";
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, false)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
     if (!isset($_POST['connections'])) {
         $update = $osiris->activities->updateOne(
             ['_id' => $DB::to_ObjectID($id)],
@@ -1169,6 +1201,11 @@ Route::post('/crud/activities/update-tags/(.*)', function ($id) {
 
 Route::post('/crud/activities/update-project-data/(.*)', function ($id) {
     include_once BASEPATH . "/php/init.php";
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, false)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
     if (!isset($_POST['projects'])) {
         $update = $osiris->activities->updateOne(
             ['_id' => $DB::to_ObjectID($id)],
@@ -1200,6 +1237,11 @@ Route::post('/crud/activities/update-project-data/(.*)', function ($id) {
 
 Route::post('/crud/activities/update-infrastructure-data/(.*)', function ($id) {
     include_once BASEPATH . "/php/init.php";
+    $guard_doc = $osiris->activities->findOne(['_id' => DB::to_ObjectID($id)]);
+    if (empty($guard_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($guard_doc, false)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
     if (!isset($_POST['infrastructures'])) {
         $update = $osiris->activities->updateOne(
             ['_id' => $DB::to_ObjectID($id)],
@@ -1236,6 +1278,10 @@ Route::post('/crud/activities/update-(authors|editors|supervisors)/([A-Za-z0-9]*
     $id = $DB->to_ObjectID($id);
 
     $old_doc = $osiris->activities->findOne(['_id' => $id]);
+    if (empty($old_doc)) abortwith(404, lang('Activity', "Aktivität"), '/activities');
+    if (!$DB->canEditActivity($old_doc, true)) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
+    }
 
     $authors = [];
     $units = [];
@@ -1498,6 +1544,7 @@ Route::post('/crud/activities/hide', function () {
     // toggle hide
     $activity = $osiris->activities->findOne(['_id' => $DB->to_ObjectID($id)]);
     if (empty($activity)) die('Error: No Activity found');
+    if (!$DB->canEditActivity($activity, false)) abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'));
 
     $hidden = $activity['hide'] ?? false;
 
@@ -1595,6 +1642,11 @@ Route::post('/crud/activities/connect', function () {
     if (is_null($target) || is_null($source)) {
         die('Error: source or target missing.');
     }
+    $docs = $osiris->activities->find(['_id' => ['$in' => [DB::to_ObjectID($target), DB::to_ObjectID($source)]]])->toArray();
+    if (count($docs) < 2 && $target != $source) die('Error: activity not found.');
+    if (!array_filter($docs, fn($d) => $DB->canEditActivity($d, false))) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'));
+    }
 
 
     $relationship = $_POST['relationship'] ?? 'related';
@@ -1653,6 +1705,12 @@ Route::post('/crud/activities/disconnect', function () {
         die('Error: no connection id given.');
     }
     $connection_id = $DB->to_ObjectID($_POST['connection_id']);
+    $connection = $osiris->activitiesConnections->findOne(['_id' => $connection_id]);
+    if (empty($connection)) die('Error: connection not found.');
+    $docs = $osiris->activities->find(['_id' => ['$in' => [$connection['source_id'], $connection['target_id']]]])->toArray();
+    if (!array_filter($docs, fn($d) => $DB->canEditActivity($d, false))) {
+        abortwith(403, lang('You do not have permission to edit this activity.', 'Du hast keine Berechtigung, diese Aktivität zu bearbeiten.'));
+    }
     $deleteResult = $osiris->activitiesConnections->deleteOne(['_id' => $connection_id]);
     $deletedCount = $deleteResult->getDeletedCount();
     if (isset($_POST['redirect']) && !str_contains($_POST['redirect'], "//")) {
@@ -1670,6 +1728,9 @@ Route::post('/crud/activities/exclude-from-reports', function () {
     include_once BASEPATH . "/php/init.php";
     if (!isset($_POST['activity'])) {
         die('Error: no activity id given.');
+    }
+    if (!$Settings->hasPermission('activities.exclude')) {
+        abortwith(403, lang('You do not have permission to exclude activities from reports.', 'Du hast keine Berechtigung, Aktivitäten aus Berichten auszuschließen.'));
     }
     $activity_id = $DB->to_ObjectID($_POST['activity']);
     // toggle exclude from reports

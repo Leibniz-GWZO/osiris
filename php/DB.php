@@ -791,6 +791,68 @@ class DB
     }
 
     /**
+     * Check if the current user may edit an activity: own activity,
+     * permission activities.edit, or activities.edit-unit for activities
+     * of the user's current units (incl. sub-units).
+     * Locked activities additionally require activities.edit-locked.
+     *
+     * @param array|object $doc Activity.
+     * @param bool $checkLock Respect the lock status.
+     * @param Settings|null $Settings Settings, defaults to global.
+     * @return bool
+     */
+    public function canEditActivity($doc, $checkLock = true, $Settings = null)
+    {
+        if ($Settings === null) $Settings = $GLOBALS['Settings'] ?? null;
+        $user = $_SESSION['username'] ?? null;
+        if (empty($doc) || empty($user) || empty($Settings)) return false;
+        $doc = DB::doc2Arr($doc);
+        if ($checkLock && ($doc['locked'] ?? false) && !$Settings->hasPermission('activities.edit-locked')) return false;
+        if (DB::isUserActivity($doc, $user)) return true;
+        if ($Settings->hasPermission('activities.edit')) return true;
+        if ($Settings->hasPermission('activities.edit-unit')) {
+            $units = $this->getEditableUnits($user);
+            if (empty($units)) return false;
+            $doc_units = array_merge(DB::doc2Arr($doc['units'] ?? []), DB::doc2Arr($doc['units_manual'] ?? []));
+            return !empty(array_intersect($units, $doc_units));
+        }
+        return false;
+    }
+
+    private $editableUnitsCache = [];
+
+    /**
+     * Current units of a person incl. sub-units, without top-level units.
+     *
+     * @param string $user Username.
+     * @return array Unit IDs.
+     */
+    public function getEditableUnits($user)
+    {
+        if (isset($this->editableUnitsCache[$user])) return $this->editableUnitsCache[$user];
+        $person = $this->getPerson($user);
+        $today = date('Y-m-d');
+        $Groups = $GLOBALS['Groups'] ?? null;
+        if (empty($Groups)) {
+            include_once BASEPATH . "/php/Groups.php";
+            $Groups = new Groups();
+        }
+        $result = [];
+        foreach (DB::doc2Arr($person['units'] ?? []) as $u) {
+            if (empty($u['unit'])) continue;
+            if (!empty($u['start']) && $u['start'] > $today) continue;
+            if (!empty($u['end']) && $u['end'] < $today) continue;
+            $group = $Groups->getGroup($u['unit']);
+            // top-level unit (whole institute) does not grant anything
+            if (empty($group['id']) || empty($group['parent'])) continue;
+            $result = array_merge($result, $Groups->getChildren($u['unit']));
+        }
+        $result = array_values(array_unique($result));
+        $this->editableUnitsCache[$user] = $result;
+        return $result;
+    }
+
+    /**
      * Convert title or journal name to capital case
      * Ignores stop words
      *

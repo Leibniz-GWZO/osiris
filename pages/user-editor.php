@@ -755,7 +755,7 @@ $active = function ($field) use ($data_fields) {
             </div>
         <?php } ?>
 
-        <?php if ($Settings->hasPermission('user.roles')) { ?>
+        <?php if ($Settings->hasPermission('user.roles') && ($data['username'] != $_SESSION['username'] || $Settings->hasPermission('admin.give-right'))) { ?>
 
             <h5><?= lang('Roles', 'Rollen') ?></h5>
             <!-- ensure that empty roles are saved too -->

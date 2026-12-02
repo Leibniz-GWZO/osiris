@@ -22,6 +22,11 @@
                 "en": "Edit all activities"
             },
             {
+                "id": "activities.edit-unit",
+                "de": "Aktivitäten der eigenen Organisationseinheit bearbeiten",
+                "en": "Edit activities of own unit"
+            },
+            {
                 "id": "activities.delete",
                 "de": "Aktivitäten löschen",
                 "en": "Delete activities"
