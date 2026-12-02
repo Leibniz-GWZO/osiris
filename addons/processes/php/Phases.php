@@ -367,6 +367,14 @@ class ProcessPhases
     }
 
     /** Is the case longer in its current phase than the target duration? */
+    /** Display state of phase $i: done, current or future; the phase of a published case counts as done. */
+    public static function phaseState($case, int $i, ?int $cur): string
+    {
+        if ($cur === null || $i > $cur) return 'future';
+        if ($i < $cur || ($case['status'] ?? '') == 'published') return 'done';
+        return 'current';
+    }
+
     public static function overdue($type, $case): bool
     {
         if (($case['status'] ?? '') != 'active') return false;

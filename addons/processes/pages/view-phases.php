@@ -136,7 +136,7 @@ $fmt = function ($d) {
 <div class="row row-eq-spacing">
     <div class="col-lg-8">
         <?php foreach ($type['phases'] as $i => $ph) {
-            $state = $i < $currentIndex ? 'done' : ($i === $currentIndex ? 'current' : 'future');
+            $state = ProcessPhases::phaseState($case, $i, $currentIndex);
             $pl = DB::doc2Arr($log[$ph['id']] ?? []);
             $note = $values['note_' . $ph['id']] ?? null;
             $phaseFields = array_filter(ProcessPhases::sectionFields($type, $ph['id']), function ($f) {

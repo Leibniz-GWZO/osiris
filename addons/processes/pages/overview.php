@@ -145,7 +145,7 @@ $order = ['active' => 0, 'on_hold' => 1, 'published' => 2, 'rejected' => 3, 'wit
                             <td class="col-funding" title="<?= e($it['funding']) ?>"><div class="clamp"><?= e($it['funding']) ?></div></td>
                             <?php foreach ($type['phases'] as $i => $ph) {
                                 $cur = $it['cur'];
-                                $state = $cur === null ? 'future' : ($i < $cur ? 'done' : ($i === $cur ? 'current' : 'future'));
+                                $state = ProcessPhases::phaseState($it['case'], $i, $cur);
                                 $note = (string) ($it['values']['note_' . $ph['id']] ?? '');
                                 $pl = DB::doc2Arr($it['log'][$ph['id']] ?? []);
                                 $dates = !empty($pl['start']) && $state != 'future' ? $fmt($pl['start']) . (!empty($pl['end']) ? '–' . $fmt($pl['end']) : '') : '';
