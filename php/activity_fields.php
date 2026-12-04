@@ -758,7 +758,7 @@ class ActivityFields extends Fields
             ],
             [
                 'id' => 'category',
-                'module_of' => $typeModules['category'] ?? [],
+                'module_of' => array_values(array_unique(array_merge($typeModules['category'] ?? [], $typeModules['student-category'] ?? [], $typeModules['guest'] ?? []))),
                 'usage' => [
                     'aggregate',
                     'filter',
@@ -768,13 +768,21 @@ class ActivityFields extends Fields
                 'type' => 'string',
                 'input' => 'select',
                 'values' => [
+                    // students (module student-category)
+                    'doctoral student' => lang('Doctoral Student', 'Doktorand:in'),
+                    'master student' => lang('Master Student', 'Masterstudent:in'),
+                    'bachelor student' => lang('Bachelor Student', 'Bachelorstudent:in'),
+                    'exam candidate' => lang('State Examination Candidate', 'Examenskandidat:in (Staatsexamen)'),
+                    'intern' => lang('Intern', 'Praktikant:in'),
+                    // guests
                     'guest scientist' => lang('Guest Scientist', 'Gastwissenschaftler:in'),
                     'lecture internship' => lang('Lecture Internship', 'Pflichtpraktikum im Rahmen des Studium'),
                     'student internship' => lang('Student Internship', 'Schülerpraktikum'),
                     'other' => lang('Other', 'Sonstiges'),
-                    'doctoral thesis' => lang('Doctoral Thesis', 'Doktorand:in'),
-                    'master thesis' => lang('Master Thesis', 'Master-Thesis'),
-                    'bachelor thesis' => lang('Bachelor Thesis', 'Bachelor-Thesis')
+                    // legacy values
+                    'doctoral thesis' => lang('Doctoral Thesis (legacy)', 'Doktorarbeit (alt)'),
+                    'master thesis' => lang('Master Thesis (legacy)', 'Masterarbeit (alt)'),
+                    'bachelor thesis' => lang('Bachelor Thesis (legacy)', 'Bachelorarbeit (alt)')
                 ]
             ],
             [
@@ -815,6 +823,7 @@ class ActivityFields extends Fields
                 'type' => 'string',
                 'input' => 'select',
                 'values' => [
+                    'preparation' => lang('In Preparation', 'In Vorbereitung'),
                     'in progress' => lang('In Progress', 'In Bearbeitung'),
                     'completed' => lang('Completed', 'Abgeschlossen'),
                     'aborted' => lang('Aborted', 'Abgebrochen')

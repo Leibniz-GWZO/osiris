@@ -2726,6 +2726,11 @@ class Modules
                             'intern' => ['internship', lang('Intern', 'Praktikant')],
                             'other' => ['other', lang('Other', 'Sonstiges')],
                         ];
+                        // placeholder: without it the first option (doctoral student) was saved silently
+                        $known = empty($cat) ? false : in_array($cat, array_merge(array_keys($student_cats), array_column($student_cats, 0)));
+                        ?>
+                        <option value="" <?= !$known ? 'selected' : '' ?> <?= $req ? 'disabled' : '' ?>><?= lang('Select category', 'Kategorie auswählen') ?></option>
+                        <?php
                         foreach ($student_cats as $value => [$legacy, $name]) { ?>
                             <option value="<?= $value ?>" <?= $cat == $value || $cat == $legacy ? 'selected' : '' ?>><?= $name ?></option>
                         <?php } ?>
