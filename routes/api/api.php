@@ -1823,7 +1823,7 @@ Route::post('/api/aggregate', function () {
     $collectionName = $body['collection'] ?? '';
     $pipeline = $body['pipeline'] ?? [];
 
-    if (!apikey_check($_GET['apikey'] ?? null)) {
+    if (!apikey_check($_GET['apikey'] ?? null) || !$Settings->hasPermission('aggregate.see')) {
         echo return_permission_denied();
         die;
     }
@@ -1881,6 +1881,27 @@ Route::post('/api/aggregate', function () {
                 throw new Exception("Stage '{$operator}' is not allowed.");
             }
         }
+
+        // check nested stages too: joins may only read allowed collections, no server-side JS
+        $forbiddenOperators = array_merge($forbiddenStages, ['$function', '$accumulator', '$where', '$currentOp', '$listSessions', '$listLocalSessions']);
+        $checkNode = function ($node) use (&$checkNode, $allowedCollections, $forbiddenOperators) {
+            if (!is_array($node)) return;
+            foreach ($node as $key => $value) {
+                if (in_array($key, $forbiddenOperators, true)) {
+                    throw new Exception("Operator '{$key}' is not allowed.");
+                }
+                if ($key === '$lookup' || $key === '$graphLookup' || $key === '$unionWith') {
+                    $target = ($key === '$unionWith' && is_string($value)) ? $value : (is_array($value) ? ($value[$key === '$unionWith' ? 'coll' : 'from'] ?? null) : null);
+                    if ($target !== null || $key !== '$lookup') {
+                        if (!is_string($target) || !in_array($target, $allowedCollections, true)) {
+                            throw new Exception("Collection not allowed in {$key}.");
+                        }
+                    }
+                }
+                $checkNode($value);
+            }
+        };
+        $checkNode($pipeline);
 
         $collection = $osiris->selectCollection($collectionName);
 
