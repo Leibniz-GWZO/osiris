@@ -81,7 +81,17 @@ Route::post('/crud/fields/create', function () {
 
     if (!isset($_POST['values'])) abortwith(500, lang('No values provided.', 'Keine Werte angegeben.'));
 
-    $values = validateValues($_POST['values'], $DB);
+    $input = $_POST['values'];
+    if ($input['format'] === 'list') {
+        $values = validateValues($input, $DB, numericAllowed:false);
+    } else {
+        $values = validateValues($input, $DB);
+    }
+
+    // Reserve the generated answer key so it cannot overwrite another custom field.
+    if (str_ends_with($values['id'], '--confirmed') || (!empty($values['conditional']) && $osiris->adminFields->findOne(['id' => $values['id'] . '--confirmed']))) {
+        abortwith(400, lang('The suffix --confirmed is reserved for Yes/No answers. Please choose another field ID.', 'Der Zusatz --confirmed ist für Ja/Nein-Antworten reserviert. Bitte wähle eine andere Feld-ID.'));
+    }
 
     if (isset($values['values']) && !empty($values['values'])) {
         $en = $values['values'];
@@ -91,7 +101,7 @@ Route::post('/crud/fields/create', function () {
         foreach ($en as $i => $e) {
             $values['values'][] = [
                 $e,
-                $de[$i] ?? $e
+                ($de[$i] ?? $e)
             ];
         }
     }
@@ -118,8 +128,19 @@ Route::post('/crud/fields/update/(.*)', function ($id) {
 
     if (!isset($_POST['values'])) abortwith(500, lang('No values provided.', 'Keine Werte angegeben.'));
 
-    $values = validateValues($_POST['values'], $DB);
+    $input = $_POST['values'];
+    if ($input['format'] === 'list') {
+        $values = validateValues($input, $DB, numericAllowed:false);
+    } else {
+        $values = validateValues($input, $DB);
+    }
     $values['id'] = $id;
+
+    // Reserve the generated answer key so it cannot overwrite another custom field.
+    if (str_ends_with($values['id'], '--confirmed') || (!empty($values['conditional']) && $osiris->adminFields->findOne(['id' => $values['id'] . '--confirmed']))) {
+        abortwith(400, lang('The suffix --confirmed is reserved for Yes/No answers. Please choose another field ID.', 'Der Zusatz --confirmed ist für Ja/Nein-Antworten reserviert. Bitte wähle eine andere Feld-ID.'));
+    }
+
 
     
     if (isset($values['values']) && !empty($values['values'])) {
@@ -135,6 +156,8 @@ Route::post('/crud/fields/update/(.*)', function ($id) {
         }
     }
 
+    $old = $osiris->adminFields->findOne(['id' => $id]);
+    ConditionalFields::initializeAnswers($values, $old, $osiris);
     $updateResult = $osiris->adminFields->updateOne(
         ['id' => $id],
         ['$set' => $values]

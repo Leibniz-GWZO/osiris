@@ -295,6 +295,7 @@ Route::get('/activities/view/([a-zA-Z0-9]*)', function ($id) {
     $ongoing = false;
     $sws = false;
     $supervisorThesis = false;
+    $supervisorThesisDetails = false;
 
     $typeArr = $Format->typeArr;
     $upload_possible = $typeArr['upload'] ?? true;
@@ -308,6 +309,10 @@ Route::get('/activities/view/([a-zA-Z0-9]*)', function ($id) {
         if ($m == 'date-range-ongoing') $ongoing = true;
         if ($m == 'supervisor') $sws = true;
         if ($m == 'supervisor-thesis') $supervisorThesis = true;
+        if ($m == 'supervisor-thesis-details') {
+            $supervisorThesis = true;
+            $supervisorThesisDetails = true;
+        }
     }
     $visible_subtypes = $Settings->getActivitiesPortfolio(true);
 
@@ -773,7 +778,8 @@ Route::post('/crud/activities/save-draft', function () {
     if (!$Settings->featureEnabled('drafts')) die("Drafts are disabled.");
     $collection = $osiris->activitiesDrafts;
 
-    $values = validateValues($_POST['values'], $DB);
+    $old = empty($_POST['values']['draft_id']) ? [] : $collection->findOne(['_id' => $DB->to_ObjectID($_POST['values']['draft_id'])]);
+    $values = validateValues($_POST['values'], $DB, old:$old);
 
     $values['created'] = date('Y-m-d');
     $values['created_by'] = ($_SESSION['username']);
@@ -783,7 +789,7 @@ Route::post('/crud/activities/save-draft', function () {
         unset($values['draft_id']);
         $updateResult = $collection->updateOne(
             ['_id' => $draft_id],
-            ['$set' => $values]
+            ConditionalFields::update($values)
         );
         if ($updateResult->getModifiedCount() == 0) {
             $_SESSION['msg'] = lang("Draft could not be updated.", "Entwurf konnte nicht aktualisiert werden.");
@@ -912,7 +918,8 @@ Route::post('/crud/activities/update/([A-Za-z0-9]*)', function ($id) {
             abortwith(403, lang('This activity is locked.', 'Diese Aktivität ist gesperrt.'), '/activities/view/' . $id, lang('Go back to activity', 'Zurück zur Aktivität'));
         }
     }
-    $values = validateValues($_POST['values'], $DB);
+    $old = $guard_doc;
+    $values = validateValues($_POST['values'], $DB, old:$old);
 
     if (isset($_POST['minor']) && $_POST['minor'] == 1) {
         unset($values['authors']);
@@ -929,7 +936,6 @@ Route::post('/crud/activities/update/([A-Za-z0-9]*)', function ($id) {
     // Recompute affiliations for role changes, activity date changes and manually assigned units.
     if (array_intersect(['authors', 'editors', 'supervisors', 'units_manual', 'start', 'year', 'month', 'day', 'start_date'], array_keys($values))) {
         // check if authors have been changed
-        $old = $collection->findOne(['_id' => $DB->to_ObjectID($id)]);
         foreach (['authors', 'editors', 'supervisors'] as $role) {
             $old_arr = DB::doc2Arr($old[$role] ?? []);
             // Restore omitted accounts only when the name is unique on both sides.
@@ -969,7 +975,7 @@ Route::post('/crud/activities/update/([A-Za-z0-9]*)', function ($id) {
     $id = $DB->to_ObjectID($id);
     $updateResult = $collection->updateOne(
         ['_id' => $id],
-        ['$set' => $values]
+        ConditionalFields::update($values)
     );
 
     renderActivities(['_id' => $id]);
@@ -1310,7 +1316,15 @@ Route::post('/crud/activities/update-(authors|editors|supervisors)/([A-Za-z0-9]*
             $author['role'] = $a['role'];
         } elseif (isset($a['sws'])) {
             $author['sws'] = $a['sws'];
+        } 
+
+        if (isset($a['academic_title'])) {
+            $author['academic_title'] = $a['academic_title'];
+        } 
+        if (isset($a['affiliation'])) {
+            $author['affiliation'] = $a['affiliation'];
         }
+        
         $authors[] = $author;
     }
 

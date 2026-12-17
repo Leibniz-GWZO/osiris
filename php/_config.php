@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/ConditionalFields.php";
+
 
 // implement newer functions in case they don't exist
 if (!function_exists('str_contains')) {
@@ -35,7 +37,7 @@ function e($value): string
 }
 
 // helper functions for all CRUD methods
-function validateValues($values, $DB)
+function validateValues($values, $DB, $old = [], $nested = false, $numericAllowed = true)
 {
     if (!is_array($values)) return $values;
     $first = max(intval($values['first_authors'] ?? 1), 1);
@@ -43,7 +45,15 @@ function validateValues($values, $DB)
     $last = max(intval($values['last_authors'] ?? 1), 1);
     unset($values['last_authors']);
 
+
     foreach ($values as $key => $value) {
+        $numericAllowedForField = $numericAllowed;
+        $customFieldFormat = $DB->getCustomFieldFormat($key);
+        if (!empty($customFieldFormat) && in_array($customFieldFormat, ['string', 'text', 'text-format', 'list', 'str-list'])) {
+            $numericAllowedForField = false;
+        }
+
+
         if ($key == 'id') {
             // do not validate id, it is set by the database
             continue;
@@ -131,7 +141,7 @@ function validateValues($values, $DB)
             }
             $values[$key] = $countries;
         } else if (is_array($value)) {
-            $values[$key] = validateValues($value, $DB);
+            $values[$key] = validateValues($value, $DB, [], true, $numericAllowedForField);
         } else if ($key == 'issn') {
             if (empty($value)) {
                 $values[$key] = array();
@@ -187,7 +197,7 @@ function validateValues($values, $DB)
             $values[$key] = intval($value);
         } else if ($key == 'room') {
             // do not connvert room numbers to integers
-        } else if (is_numeric($value)) {
+        } else if (is_numeric($value) && $numericAllowedForField) {
             if (str_starts_with($value, "0")) {
                 $values[$key] = trim($value);
             } elseif (is_float($value + 0)) {
@@ -236,7 +246,7 @@ function validateValues($values, $DB)
     }
     // dump($values);
     // die;
-    return $values;
+    return $nested ? $values : ConditionalFields::normalize($values, $DB, $old);
 }
 
 function shortenName($name, $maxLength = 30)
@@ -973,6 +983,8 @@ function socialLogo($type)
             return 'ph-facebook-logo';
         case 'X':
             return 'ph-x-logo';
+        case 'x':
+            return 'ph-x-logo';
         case 'matrix':
             return 'ph-matrix-logo';
         case 'website':
@@ -983,6 +995,12 @@ function socialLogo($type)
             return 'ph-student';
         case 'email':
             return 'ph-email-logo';
+        case 'telegram':
+            return 'ph-telegram-logo';
+        case 'reddit':
+            return 'ph-reddit-logo';
+        case 'tiktok':
+            return 'ph-tiktok-logo';
         default:
             return 'ph-link';
     }

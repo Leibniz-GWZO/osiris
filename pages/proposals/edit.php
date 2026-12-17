@@ -1944,9 +1944,8 @@ if ($is_subproject) {
                     e.preventDefault();
                     if (!addPendingEntries()) return;
                     if (validateForm()) {
-                        // form.off('submit');
                         $('#draft-flag').val('0');
-                        form.submit();
+                        form[0].requestSubmit();
                     }
                 });
                 $('#draft-btn').on('click', function(e) {
@@ -1967,6 +1966,7 @@ if ($is_subproject) {
                     let errors = [];
                     required_keys.forEach(key => {
                         $(form).find(`[name='values[${key}]']`).each(function() {
+                            if ($(this).is(':disabled')) return;
                             if ($(this).val() == '') {
                                 errors.push(key)
                                 $(this).addClass('is-invalid')

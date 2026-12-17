@@ -1,3 +1,42 @@
+<time datetime="2026-12-10">10.12.2026</time>
+<a class="anchor" href="#version-2.1.6" id="version-2.1.6"></a>
+
+## Version 2.1.6
+
+### Feature Verbesserungen:
+- Neue Option in Visualisierungen -> Aktivitäten-Netzwerk um Aktivitäten ohne Beteiligung anderer Abteilungen (Solo-Aktivitäten) in der Grafik auszublenden
+
+### Bug fixes:
+- Verbesserungen bei der Validierung von Social Media Profilen im User-Editor
+- In allen Custom Feldern, die nicht von Typ Zahl sind, werden Zahlenwerte nun nicht mehr automatisch als Zahl interpretiert, z.B. wird 1.0 nicht mehr automatisch zu 1
+- Custom Felder für Personen werden nun korrekt in der Advanced-Search angezeigt
+
+
+<time datetime="2026-11-12">12.11.2026</time>
+<a class="anchor" href="#version-2.1.5" id="version-2.1.5"></a>
+
+## Version 2.1.5
+
+### Aggregations Tool (Beta)
+Ein neues Feature, das komplexe MongoDB-Abfragen von der Oberfläche aus ermöglicht. Diese Funktion richtet sich vor allem an die Nutzer:innen der Verwaltung, da es beim Reporting oft zu komplexen Abfragen kommt. In diesem Tool können MongoDB-Aggregations-Pipeline Anfragen getätigt werden. Diese sind ähnlich dem Experten-Modus in den erweiterten Suchen, aber im Gegensatz zu diesen können Daten aus mehreren Quellen miteinander verbunden werden. Erste Beispiele sind im Tool integriert, Vorschläge für weitere  Beispiele sind immer willkommen. Der Zugriff wird rollenbasiert unter *Rollen und Rechte* -> *Metriken und Berichte* -> *Zugriff auf das Aggregations-Tool* vergeben. Das Feature erscheint dann in der Sidebar unter *Analyse*.
+
+### Proxy Einstellungen
+Wenn OSIRIS hinter einem Proxy läuft, ist es nun möglich, die Proxy-Konfiguration in CONFIG.php einzutragen. Mehr dazu im [Wiki](https://wiki.osiris-app.de/technical/configure/proxy/)
+
+### Sonstiges
+- Bugfix in Journals -> Metriken abrufen. Falls die Daten von der externen Metriken-API nicht abgerufen werden konnten, kam es zu einer langen Ladezeit. Nun gibt es eine korrekte Fehlermeldung.
+- Bugfix im User Profil Editor: Informationen die automatisch aus anderen Quellen bezogen wurden konnten das Speichern von Änderungen verhindern. Diese Felder werden nun bei der Validierung korrekt ignoriert.
+- Bugfix im User Profil: Forschungsinteressen werden wieder geladen
+- Neue soziale Medien Optionen im User Profil
+
+
+
+<time datetime="2026-11-04">04.11.2026</time>
+<a class="anchor" href="#version-2.1.4" id="version-2.1.4"></a>
+"
+## Version 2.1.4
+
+Dieser Patch bringt 2 neue Felder in dem BibTeX Export: `ResearchTopics` und `Department` sind die Namen der neuen Listen die ab sofort Forschungsfelder und Abteilungen/Gruppen im BibTeX-Download mit ausgeliefert werden.
 
 
 <time datetime="2026-10-27">27.10.2026</time>
@@ -20,6 +59,20 @@
 - Fix Bug [#602](https://github.com/OSIRIS-Solutions/osiris/issues/602) - In der klassischen Ansicht einer Aktivität konnten Dateien nicht hochgeladen werden.
 - Fix Bug [#627](https://github.com/OSIRIS-Solutions/osiris/issues/627) - Fehlendes Protokoll im Recovery-Link
 
+
+
+<time datetime="2026-10-22">22.10.2026</time>
+<a class="anchor" href="#version-2.1.3" id="version-2.1.3"></a>
+
+## Version 2.1.3
+
+### Bedingte Eingaben für benutzerdefinierte Felder
+
+Benutzerdefinierten Feldern kann nun eine frei beschriftbare **Ja/Nein-Frage** vorgeschaltet werden. Das eigentliche Eingabefeld wird nur bei „Ja“ angezeigt. So lässt sich beispielsweise bei einer archivierten Publikation gezielt eine Abkürzung abfragen. Die Funktion ergänzt die vorhandenen Feldtypen und kann auch für bestehende Felder aktiviert werden. Bei Pflichtfeldern muss die Frage beantwortet und bei „Ja“ zusätzlich ein Wert eingegeben werden. Die Ja/Nein-Antwort lässt sich unabhängig vom Feldwert in der **erweiterten Suche** filtern.
+
+### Erweiterte Angaben für Betreuende
+
+Bei Betreuenden von Abschlussarbeiten können nun zusätzlich der **akademische Titel** (z. B. Prof. oder Dr.) und die **Einrichtung** hinterlegt werden. Die Einrichtung kann unabhängig von der Kennzeichnung der eigenen Institutszugehörigkeit angegeben werden, sodass auch externe Zugehörigkeiten erfasst werden können. Dazu ist das neue Feld `supervisor-thesis-details` vorgesehen.
 
 
 <time datetime="2026-10-02">02.10.2026</time>

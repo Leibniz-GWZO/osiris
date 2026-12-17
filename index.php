@@ -258,6 +258,7 @@ if (
 
     // local add-on: administrative processes and publication planning (see addons/processes/README.md)
     include_once BASEPATH . "/addons/processes/index.php";
+    include_once BASEPATH . "/routes/aggregate.php";
 }
 include_once BASEPATH . "/routes/migrate.php";
 

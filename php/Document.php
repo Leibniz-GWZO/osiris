@@ -134,6 +134,7 @@ class Document extends Settings
         "student-category" => ["category"],
         "subtitle" => ["subtitle"],
         "subtype" => ["subtype"],
+        "supervisor-thesis-details" => ["supervisors"],
         "supervisor-thesis" => ["supervisors"],
         "supervisor" => ["supervisors"],
         "tags" => ["tags"],
@@ -260,7 +261,7 @@ class Document extends Settings
     public static function author_role_from_field(string $field_id): ?string
     {
         return match ($field_id) {
-            'supervisor', 'supervisor-thesis' => 'supervisors',
+            'supervisor', 'supervisor-thesis', 'supervisor-thesis-details' => 'supervisors',
             'editor' => 'editors',
             'authors', 'author-table', 'scientist' => 'authors',
             default => null,
@@ -1287,6 +1288,7 @@ class Document extends Settings
             case "supervisor": // ["authors"],
             case "supervisors": // ["authors"],
             case "supervisor-thesis": // ["authors"],
+            case "supervisor-thesis-details": // ["authors"],
                 return $this->formatAuthorsNew('supervisors-last-f.');
             case "book-series": // ["series"],
                 return $this->getVal('series');
@@ -1772,7 +1774,7 @@ class Document extends Settings
                         return implode(", ", $values);
                     } else {
                         foreach ($this->custom_field_values[$module] as $field) {
-                            if (in_array($val, DB::doc2Arr($field))) return $this->lang(...$field);
+                            if (in_array($val, DB::doc2Arr($field), true)) return $this->lang(...$field);
                         }
                     }
                 }
@@ -1795,6 +1797,7 @@ class Document extends Settings
 
     public function customVal($field)
     {
+        if (!empty($field['conditional']) && ConditionalFields::answer($field, $this->doc) !== true) return '';
         $format = $field['format'] ?? '';
         $default = $field['default'] ?? '';
         if (!array_key_exists($field['id'], $this->doc)) return $default;
@@ -1809,7 +1812,7 @@ class Document extends Settings
         return $val;
     }
 
-    public function format($lang = null)
+    public function format($lang = null, $usecase = null)
     {
         $this->full = true;
         $this->appendix = '';
@@ -1818,6 +1821,9 @@ class Document extends Settings
         }
         $template = $this->subtypeArr['template']['print'] ?? '{title}';
 
+        if ($usecase !== null) {
+            $this->usecase = $usecase;
+        }
         if ($lang !== null) {
             $this->lang = $lang;
         }
@@ -1831,12 +1837,15 @@ class Document extends Settings
         return $line;
     }
 
-    public function formatShort($link = true, $lang = null)
+    public function formatShort($link = true, $lang = null, $usecase = null)
     {
         $this->full = false;
         $this->appendix = '';
         if (empty($this->usecase)) {
             $this->usecase = 'web';
+        }
+        if ($usecase !== null) {
+            $this->usecase = $usecase;
         }
         if ($lang !== null) {
             $this->lang = $lang;
@@ -1869,11 +1878,14 @@ class Document extends Settings
         return $line;
     }
 
-    public function formatPortfolio($lang = null)
+    public function formatPortfolio($lang = null, $usecase = null)
     {
         $this->full = false;
         $this->appendix = '';
         $this->usecase = 'portal';
+        if ($usecase !== null) {
+            $this->usecase = $usecase;
+        }
         if ($lang !== null) {
             $this->lang = $lang;
         }

@@ -763,7 +763,7 @@ Route::post('/crud/(projects|proposals)/update/([A-Za-z0-9]*)', function ($colle
         }
     }
 
-    $values = validateValues($_POST['values'], $DB);
+    $values = validateValues($_POST['values'], $DB, old:$project);
     // "save as draft" skips the required-field check in the form; a normal save clears the flag
     if ($collection == 'proposals' && isset($_POST['draft'])) {
         $values['draft'] = $_POST['draft'] === '1';
@@ -967,7 +967,7 @@ Route::post('/crud/(projects|proposals)/update/([A-Za-z0-9]*)', function ($colle
 
     $updateResult = $osiris->$collection->updateOne(
         ['_id' => $id],
-        ['$set' => $values]
+        ConditionalFields::update($values)
     );
 
     if ($collection == 'proposals') {
